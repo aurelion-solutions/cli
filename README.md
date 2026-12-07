@@ -42,9 +42,10 @@ Examples:
 
 al iga applications list  
 al idp auth login  
-al app create --name <name> --connector-type <type> [--config <json>]  
+al app create --name <name> --code <code> [--required-tags <json>] [--config <json>]  
+al app update --app-id <uuid> [--name <name>] [--required-tags <json>] [--inactive]  
 al app delete --app-id <uuid>  
-al app reconcile run --app-id <uuid>
+al app connectors tags <instance_id> --tags <json>
 
 ---
 

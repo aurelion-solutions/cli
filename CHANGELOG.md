@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- `al app connectors packages list|add|remove`: the agent packages kept.
+- `al app install-agent --app-id`: install the agent on a system's machine, waiting for the connector and printing each step.
+- `al estate discovered [--json]`: objects found that no system is made of yet, with their addresses.
+- `al app create --object-id <id>`: make the application of an object found; its addresses become the hosts.
+- `al app update --app-id <id>` — changes an application's `--name`, `--code`, `--required-tags` (JSON array, `'[]'` leaves none) or `--active/--inactive`; with none of them it exits 1.
+- `al app matching --app-id <id> [--online-only]` — the connectors that carry every tag of the application.
+- `al app connectors tags <instance_id> --tags <json>` — replaces a connector instance's tags.
+- `al app connectors remove <instance_id>` — deletes a connector instance's registration.
+- `al app target show --app-id <id>` and `al app target set --app-id <id> --file <block.json>` — a system's connection block as its connector describes it; secrets are shown only as set or not, and are read from a file so they stay out of the shell history.
+
+### Changed
+
+- **API failures print a short sentence; the raw response goes to a log file.** A 4xx shows the backend's `detail`; a 5xx body is never printed. Every failed response is appended to `cli.log` in the CLI's app directory (`~/Library/Application Support/aurelion/` on macOS, `~/.config/aurelion/` on Linux). An unreachable API reads "Couldn't reach the backend at <url> (connection refused)."
+
 ## [0.10.0] - 2026-05-12
 
 ### Changed

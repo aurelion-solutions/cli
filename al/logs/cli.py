@@ -5,6 +5,7 @@ from typing import Any
 
 import httpx
 import typer
+from al.config import api_error_text
 from al.config import (
     base_url_option,
     handle_connection_error,
@@ -87,7 +88,7 @@ def tail_(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
             records = response.json()
     except httpx.ConnectError:
@@ -115,17 +116,17 @@ def read_(
             response = client.get(url, params=params)
             if response.status_code == 501:
                 typer.echo(
-                    f"Log read not supported for configured provider: {response.text}",
+                    f"Log read not supported for configured provider: {api_error_text(response)}",
                     err=True,
                 )
                 raise typer.Exit(1)
             if response.status_code == 400:
-                typer.echo(f"Bad request: {response.text}", err=True)
+                typer.echo(f"Bad request: {api_error_text(response)}", err=True)
                 raise typer.Exit(1)
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
             records = response.json()
     except httpx.ConnectError:
@@ -214,7 +215,7 @@ def buffer_(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
             records = response.json()
     except httpx.ConnectError:

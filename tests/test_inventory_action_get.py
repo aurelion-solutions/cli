@@ -99,4 +99,4 @@ def test_action_get_connection_refused_exits_1(mock_client_class) -> None:
     result = runner.invoke(app, ["inventory", "action", "read"])
 
     assert result.exit_code == 1
-    assert "Connection refused" in result.output
+    assert "Couldn't reach the backend" in result.output

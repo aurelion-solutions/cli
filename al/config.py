@@ -1,6 +1,9 @@
 """Shared CLI configuration options."""
 
+import json
 import os
+from datetime import UTC, datetime
+from pathlib import Path
 
 import httpx
 import typer
@@ -26,14 +29,57 @@ def base_url_option():
 
 def handle_connection_error(base_url: str) -> None:
     """Echo connection error and exit with code 1."""
-    typer.echo(f"Connection refused. Is the API running at {base_url}?", err=True)
+    typer.echo(
+        f"Couldn't reach the backend at {base_url} (connection refused).", err=True
+    )
     raise typer.Exit(1)
 
 
 def handle_timeout_error(base_url: str) -> None:
     """Echo timeout and exit with code 1."""
     typer.echo(
-        f"Request timed out reaching {base_url}. Is the API running and reachable?",
-        err=True,
+        f"Couldn't reach the backend at {base_url} (request timed out).", err=True
     )
     raise typer.Exit(1)
+
+
+def log_path() -> Path:
+    """Where the CLI keeps full error details: never shown, always kept."""
+    return Path(typer.get_app_dir("aurelion")) / "cli.log"
+
+
+def _log_failure(response: httpx.Response) -> None:
+    path = log_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(UTC).isoformat(timespec="seconds")
+    request = response.request
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(f"{stamp} {request.method} {request.url} -> {response.status_code}\n")
+        fh.write(f"{response.text}\n\n")
+
+
+def api_error_text(response: httpx.Response) -> str:
+    """A short sentence for a failed API call; the raw body goes to the log.
+
+    5xx bodies are internal (stack text, database addresses) and never
+    shown. A 4xx ``detail`` is written by the backend for the caller,
+    so it is shown as is.
+    """
+    _log_failure(response)
+    status = response.status_code
+    if status >= 500:
+        return f"the backend failed to handle the request (details in {log_path()})"
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+    if isinstance(body, dict):
+        detail = body.get("detail")
+        if isinstance(detail, str) and detail:
+            return detail
+        if isinstance(detail, list):
+            return json.dumps(detail)
+    text = response.text.strip()
+    if text and len(text) <= 200 and not any(c in text for c in "{}<>\n"):
+        return text
+    return f"the backend rejected the request ({status}; details in {log_path()})"

@@ -4,6 +4,7 @@ import json
 
 import typer
 
+from al.config import api_error_text
 from al.config import (
     base_url_option,
     handle_connection_error,
@@ -65,9 +66,11 @@ def run(
                 response_create.raise_for_status()
             except httpx.HTTPStatusError as err:
                 if err.response.status_code == 422:
-                    typer.echo(f"Validation error: {err.response.text}", err=True)
+                    typer.echo(
+                        f"Validation error: {api_error_text(err.response)}", err=True
+                    )
                 else:
-                    typer.echo(f"API error: {err.response.text}", err=True)
+                    typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
 
             scan_run_id = response_create.json()["id"]
@@ -79,7 +82,7 @@ def run(
                 response_run.raise_for_status()
             except httpx.HTTPStatusError as err:
                 typer.echo(
-                    f"API error (scan run id={scan_run_id}): {err.response.text}",
+                    f"API error (scan run id={scan_run_id}): {api_error_text(err.response)}",
                     err=True,
                 )
                 raise typer.Exit(1)
@@ -138,7 +141,7 @@ def list_runs(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)

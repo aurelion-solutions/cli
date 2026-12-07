@@ -108,7 +108,7 @@ def test_evaluate_connection_refused(mock_client_class) -> None:
     )
 
     assert result.exit_code == 1
-    assert "Connection refused" in result.output
+    assert "Couldn't reach the backend" in result.output
 
 
 @patch("al.policy.cli.httpx_client")

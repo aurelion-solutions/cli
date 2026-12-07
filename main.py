@@ -11,6 +11,7 @@ from al.llm.cli import app as llm_app
 from al.logs.cli import app as logs_app
 from al.employee_records.cli import app as employee_records_app
 from al.employees.cli import app as employees_app
+from al.estate.cli import app as estate_app
 from al.nhi.cli import app as nhi_app
 from al.persons.cli import app as persons_app
 from al.pipelines.cli import app as pipelines_app
@@ -27,6 +28,7 @@ app.add_typer(datalake_app, name="datalake")
 app.add_typer(lake_app, name="lake")
 app.add_typer(employee_records_app, name="employee-records")
 app.add_typer(employees_app, name="employees")
+app.add_typer(estate_app, name="estate")
 app.add_typer(feedback_app, name="feedback")
 app.add_typer(findings_app, name="findings")
 app.add_typer(inventory_app, name="inventory")

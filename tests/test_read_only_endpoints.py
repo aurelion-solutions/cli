@@ -287,6 +287,23 @@ _CASES: list[ReadOnlyTestCase] = [
         expected_output_substring="runtime-a",
         expected_query_params=None,
     ),
+    # --- app matching ---
+    ReadOnlyTestCase(
+        test_id="app-matching",
+        patch_target="al.app.cli.httpx_client",
+        argv=["app", "matching", "--app-id", _UUID],
+        expected_url_substring=f"/api/v0/applications/{_UUID}/matching-connector-instances",
+        response_data=[
+            {
+                "instance_id": "ad.test",
+                "tags": ["microsoft_ad"],
+                "is_online": False,
+                "last_seen_at": None,
+            }
+        ],
+        expected_output_substring="ad.test\toffline\t[microsoft_ad]",
+        expected_query_params={"online_only": "false"},
+    ),
     # --- app list ---
     ReadOnlyTestCase(
         test_id="app-list",

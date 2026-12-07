@@ -4,6 +4,7 @@ import json
 
 import typer
 
+from al.config import api_error_text
 from al.config import (
     base_url_option,
     handle_connection_error,
@@ -70,7 +71,7 @@ def list_accounts(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -94,7 +95,7 @@ def get_account(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -130,7 +131,7 @@ def update_account(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -182,7 +183,7 @@ def list_resources(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -206,7 +207,7 @@ def get_resource(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -261,7 +262,7 @@ def create_resource(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -322,7 +323,7 @@ def update_resource(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -346,7 +347,7 @@ def list_resource_attributes(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -372,7 +373,7 @@ def add_resource_attribute(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -397,7 +398,7 @@ def remove_resource_attribute(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -438,7 +439,7 @@ def list_artifacts(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -462,7 +463,7 @@ def get_artifact(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -517,7 +518,7 @@ def list_access_facts(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -563,7 +564,7 @@ def list_artifact_bindings(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -587,7 +588,7 @@ def get_artifact_binding(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -611,7 +612,7 @@ def get_access_fact(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -656,7 +657,7 @@ def list_ownership_assignments(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -680,7 +681,7 @@ def get_ownership_assignment(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -721,7 +722,7 @@ def create_ownership_assignment(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -745,7 +746,7 @@ def delete_ownership_assignment(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -785,7 +786,7 @@ def list_initiatives(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -809,7 +810,7 @@ def get_initiative(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -852,7 +853,7 @@ def create_initiative(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -899,7 +900,7 @@ def list_usage_facts(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -923,7 +924,7 @@ def get_usage_fact(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -974,7 +975,7 @@ def create_usage_fact(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -1020,7 +1021,7 @@ def list_threat_facts(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -1044,7 +1045,7 @@ def get_threat_fact(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -1106,7 +1107,7 @@ def upsert_threat_fact(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -1143,7 +1144,7 @@ def list_customers(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -1182,7 +1183,7 @@ def list_subjects(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -1208,13 +1209,13 @@ def get_subject(
             try:
                 response_subject.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
             response_attrs = client.get(url_attrs)
             try:
                 response_attrs.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -1243,7 +1244,7 @@ def list_actions(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -1267,7 +1268,7 @@ def get_action(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -1308,7 +1309,7 @@ def update_initiative(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)

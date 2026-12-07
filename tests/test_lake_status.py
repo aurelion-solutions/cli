@@ -72,7 +72,7 @@ def test_status_connection_refused_exits_1(mock_client_class) -> None:
     result = runner.invoke(app, ["lake", "status"])
 
     assert result.exit_code == 1
-    assert "Connection refused" in result.output
+    assert "Couldn't reach the backend" in result.output
 
 
 @patch("al.lake.api.httpx_client")

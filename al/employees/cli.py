@@ -4,6 +4,7 @@ import json
 
 import typer
 
+from al.config import api_error_text
 from al.config import (
     base_url_option,
     handle_connection_error,
@@ -17,8 +18,10 @@ app = typer.Typer()
 @app.command("list")
 def list_(
     base_url: str = base_url_option(),
-    limit: int = typer.Option(1000, '--limit', min=1, max=1000, help='Page size (1-1000).'),
-    offset: int = typer.Option(0, '--offset', min=0, help='Page offset.'),
+    limit: int = typer.Option(
+        1000, "--limit", min=1, max=1000, help="Page size (1-1000)."
+    ),
+    offset: int = typer.Option(0, "--offset", min=0, help="Page offset."),
 ) -> None:
     """List employees (one page)."""
     import httpx
@@ -26,11 +29,11 @@ def list_(
     url = f"{base_url.rstrip('/')}/api/v0/employees"
     try:
         with httpx_client() as client:
-            response = client.get(url, params={'limit': limit, 'offset': offset})
+            response = client.get(url, params={"limit": limit, "offset": offset})
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -55,7 +58,7 @@ def get(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)
@@ -80,7 +83,7 @@ def attributes(
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError as err:
-                typer.echo(f"API error: {err.response.text}", err=True)
+                typer.echo(f"API error: {api_error_text(err.response)}", err=True)
                 raise typer.Exit(1)
     except httpx.ConnectError:
         handle_connection_error(base_url)

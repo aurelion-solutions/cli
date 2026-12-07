@@ -92,4 +92,4 @@ def test_list_connection_error(mock_client_class) -> None:
     result = runner.invoke(app, ["pipelines", "list"])
 
     assert result.exit_code == 1
-    assert "Connection refused" in result.output
+    assert "Couldn't reach the backend" in result.output

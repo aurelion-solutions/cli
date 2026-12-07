@@ -120,7 +120,7 @@ def test_customers_list_connection_refused_exits_1(mock_client_class) -> None:
     result = runner.invoke(app, ["inventory", "customers", "list"])
 
     assert result.exit_code == 1
-    assert "Connection refused" in result.output
+    assert "Couldn't reach the backend" in result.output
 
 
 @patch("al.inventory.cli.httpx_client")

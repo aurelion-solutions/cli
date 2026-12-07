@@ -17,7 +17,7 @@ PIPELINE_DETAIL = {
     "schema_version": 1,
     "description": "Sync application",
     "step_count": 2,
-    "triggers": [{"type": "mq", "exchange": "aurelion.events"}],
+    "triggers": [{"type": "mq", "exchange": "au.events"}],
     "args_schema": {},
     "content_hash": "abc123def456",
     "source_path": "pipelines/application_sync.yaml",
@@ -91,4 +91,4 @@ def test_show_connection_error(mock_client_class) -> None:
     result = runner.invoke(app, ["pipelines", "show", "application_sync"])
 
     assert result.exit_code == 1
-    assert "Connection refused" in result.output
+    assert "Couldn't reach the backend" in result.output

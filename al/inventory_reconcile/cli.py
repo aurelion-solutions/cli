@@ -3,6 +3,7 @@
 from uuid import UUID
 
 import typer
+from al.config import api_error_text
 from al.config import (
     base_url_option,
     handle_connection_error,
@@ -40,7 +41,7 @@ def run(
                     typer.echo("Application not found", err=True)
                 else:
                     typer.echo(
-                        f"API error {err.response.status_code}: {err.response.text}",
+                        f"API error {err.response.status_code}: {api_error_text(err.response)}",
                         err=True,
                     )
                 raise typer.Exit(1)

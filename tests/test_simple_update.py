@@ -80,7 +80,54 @@ _HAPPY_CASES: list[UpdateHappyCase] = [
     ),
 ]
 
+_HAPPY_CASES += [
+    UpdateHappyCase(
+        test_id="app-update",
+        patch_target="al.app.cli.httpx_client",
+        argv=[
+            "app",
+            "update",
+            "--app-id",
+            "66666666-6666-6666-6666-666666666666",
+            "--required-tags",
+            "[]",
+            "--inactive",
+        ],
+        expected_url_substring="/api/v0/applications/66666666-6666-6666-6666-666666666666",
+        expected_payload_subset={"required_connector_tags": [], "is_active": False},
+        response_data={
+            "id": "66666666-6666-6666-6666-666666666666",
+            "name": "Jira",
+            "code": "jira",
+            "required_connector_tags": [],
+            "is_active": False,
+        },
+        expected_output_substring="is_active: False",
+    ),
+    UpdateHappyCase(
+        test_id="connector-tags",
+        patch_target="al.connectors.cli.httpx_client",
+        argv=[
+            "app",
+            "connectors",
+            "tags",
+            "ad.test",
+            "--tags",
+            '["microsoft_ad","prod"]',
+        ],
+        expected_url_substring="/api/v0/connector-instances/ad.test",
+        expected_payload_subset={"tags": ["microsoft_ad", "prod"]},
+        response_data={"instance_id": "ad.test", "tags": ["microsoft_ad", "prod"]},
+        expected_output_substring="ad.test: [microsoft_ad, prod]",
+    ),
+]
+
 _ERROR_CASES: list[UpdateErrorCase] = [
+    UpdateErrorCase(
+        test_id="app-update-no-options",
+        argv=["app", "update", "--app-id", "66666666-6666-6666-6666-666666666666"],
+        expected_exit_code=1,
+    ),
     UpdateErrorCase(
         test_id="accounts-update-no-options",
         argv=[

@@ -110,8 +110,8 @@ def test_compact_invalid_table_rejected_by_typer(mock_client_class) -> None:
 
 
 @patch("al.lake.api.httpx_client")
-def test_compact_http_500_exits_1(mock_client_class) -> None:
-    """HTTP 500 response causes exit 1 and shows status code and body in output."""
+def test_compact_http_500_keeps_body_out_of_output(mock_client_class, cli_log) -> None:
+    """A 500 body is internal: exit 1, status on screen, body only in the log."""
     fake_response = MagicMock(spec=httpx.Response)
     fake_response.status_code = 500
     fake_response.text = "boom"
@@ -133,4 +133,5 @@ def test_compact_http_500_exits_1(mock_client_class) -> None:
 
     assert result.exit_code == 1
     assert "500" in result.output
-    assert "boom" in result.output
+    assert "boom" not in result.output
+    assert "boom" in cli_log.read_text()

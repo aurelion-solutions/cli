@@ -50,3 +50,11 @@ def mock_http_client():
         mock_http_client("get", return_value=[...])
     """
     yield make_mock_http_client
+
+
+@pytest.fixture(autouse=True)
+def cli_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Keep the CLI error log out of the real user directory."""
+    path = tmp_path / "cli.log"
+    monkeypatch.setattr("al.config.log_path", lambda: path)
+    return path

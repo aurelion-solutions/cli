@@ -64,6 +64,14 @@ _CASES: list[DeleteTestCase] = [
         expected_output_substring="Lake batch deleted",
         expected_params=None,
     ),
+    DeleteTestCase(
+        test_id="connector-remove",
+        patch_target="al.connectors.cli.httpx_client",
+        argv=["app", "connectors", "remove", "ad.test"],
+        expected_url_substring="/api/v0/connector-instances/ad.test",
+        expected_output_substring="Connector instance removed: ad.test",
+        expected_params=None,
+    ),
 ]
 
 

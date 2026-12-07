@@ -22,6 +22,7 @@ from enum import Enum
 from typing import Any
 
 import typer
+from al.config import api_error_text
 from al.config import (
     base_url_option,
     handle_connection_error,
@@ -68,7 +69,7 @@ def status(
         return
     except httpx.HTTPStatusError as err:
         typer.echo(
-            f"API error {err.response.status_code}: {err.response.text}",
+            f"API error {err.response.status_code}: {api_error_text(err.response)}",
             err=True,
         )
         raise typer.Exit(1)
@@ -128,7 +129,7 @@ def compact(
         return
     except httpx.HTTPStatusError as err:
         typer.echo(
-            f"API error {err.response.status_code}: {err.response.text}",
+            f"API error {err.response.status_code}: {api_error_text(err.response)}",
             err=True,
         )
         raise typer.Exit(1)
