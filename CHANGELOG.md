@@ -6,8 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-08
+
 ### Added
 
+- Packages for each system on every release: Homebrew (`brew install aurelion-solutions/tap/al`, macOS Apple Silicon), `.deb` and `.rpm` (Linux x86_64 and arm64), a zip for Windows. No Python needed where `al` runs.
 - The command `al`: `uv tool install --editable .` puts it in `~/.local/bin`.
 - `al auth login <address>|list|use|logout`: sign in to a backplane through the browser (authorization code with PKCE, client `cli`, back on a port of `127.0.0.1`), the issuer taken from the backplane's `/.well-known/oauth-protected-resource`. The backplanes and their tokens are kept in `~/.config/aurelion/cli.json`; commands talk to the current one, and a token goes only to its own backplane.
 - `al app connectors packages list|add|remove`: the agent packages kept.

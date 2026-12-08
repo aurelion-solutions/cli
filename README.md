@@ -14,16 +14,27 @@ The CLI acts as a thin client that communicates with Aurelion backend services o
 
 # Installation
 
-The project requires Python 3.13+.
+Each release on [GitHub](https://github.com/aurelion-solutions/cli/releases)
+carries `al` ready to run, no Python needed:
+
+| System | Install |
+|---|---|
+| macOS (Apple Silicon) | `brew install aurelion-solutions/tap/al` |
+| Debian, Ubuntu | `sudo apt install ./al_<version>_<amd64\|arm64>.deb` |
+| RHEL, Rocky, Fedora | `sudo dnf install ./al-<version>-1.<x86_64\|aarch64>.rpm` |
+| Windows | unpack `al-<version>-windows-x86_64.zip`, put the folder on `PATH` |
+
+`SHA256SUMS` beside them holds the checksums.
+
+From a checkout (Python 3.13+, `uv`):
 
 ```sh
 uv tool install --editable .
 ```
 
-puts the command `al` in `~/.local/bin`, running the code of this directory:
-a change or a `git pull` needs no new install.
-
-For development, `uv sync --extra dev` and `uv run pytest`.
+puts `al` in `~/.local/bin`, running the code of this directory: a change
+or a `git pull` needs no new install. For development, `uv sync --extra dev`
+and `uv run pytest`.
 
 ---
 
