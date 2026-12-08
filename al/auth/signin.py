@@ -79,10 +79,50 @@ def authorize_url(issuer: str, redirect_uri: str, pkce: Pkce, state: str) -> str
     return f"{issuer}/authorize?{query}"
 
 
-_PAGE = (
-    "<!doctype html><meta charset=utf-8><title>Aurelion CLI</title>"
-    "<body style='font-family:sans-serif;padding:2em'><p>{}</p></body>"
-)
+_PAGE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>{title} · Aurelion CLI</title>
+<style>
+  body {{ margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: #242424; color: #c9c9c9;
+    font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }}
+  main {{ width: min(380px, calc(100vw - 48px)); padding: 40px 32px 32px; text-align: center;
+    background: #2e2e2e; border: 1px solid #424242; border-radius: 12px; }}
+  .mark {{ width: 56px; height: 56px; margin: 0 auto 20px; border-radius: 50%;
+    display: grid; place-items: center; background: {tint}; }}
+  .mark svg {{ width: 28px; height: 28px; stroke: {color}; stroke-width: 2.5; fill: none;
+    stroke-linecap: round; stroke-linejoin: round; }}
+  h1 {{ margin: 0 0 8px; font-size: 20px; font-weight: 600; color: #f0f0f0; }}
+  p {{ margin: 0; color: #a0a0a0; }}
+  footer {{ margin-top: 28px; padding-top: 16px; border-top: 1px solid #3b3b3b;
+    font-size: 12px; letter-spacing: .04em; color: #696969; }}
+  kbd {{ font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: #c9c9c9;
+    background: #242424; border: 1px solid #424242; border-radius: 4px; padding: 1px 6px; }}
+</style></head>
+<body><main>
+  <div class="mark"><svg viewBox="0 0 24 24">{icon}</svg></div>
+  <h1>{title}</h1>
+  <p>{text}</p>
+  <footer>AURELION CLI · <kbd>al auth</kbd></footer>
+</main></body></html>
+"""
+
+_SIGNED_IN = {
+    "title": "Signed in",
+    "text": "You can close this tab and go back to the terminal.",
+    "icon": '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    "color": "#40c057",
+    "tint": "rgba(64, 192, 87, .15)",
+}
+_NOT_SIGNED_IN = {
+    "title": "Not signed in",
+    "text": "The sign-in did not finish. The terminal says why.",
+    "icon": '<path d="M7 7l10 10M17 7L7 17"/>',
+    "color": "#fa5252",
+    "tint": "rgba(250, 82, 82, .15)",
+}
 
 
 class _Callback(BaseHTTPRequestHandler):
@@ -94,12 +134,8 @@ class _Callback(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         self.server.answer = {k: v[0] for k, v in parse_qs(parts.query).items()}
-        text = (
-            "Signed in. You can close this tab and go back to the terminal."
-            if "code" in self.server.answer
-            else "The sign-in did not finish. The terminal says why."
-        )
-        body = _PAGE.format(text).encode()
+        page = _SIGNED_IN if "code" in self.server.answer else _NOT_SIGNED_IN
+        body = _PAGE.format(**page).encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))

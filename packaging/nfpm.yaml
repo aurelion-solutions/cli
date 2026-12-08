@@ -1,0 +1,18 @@
+# The .deb and .rpm of `al`: the PyInstaller folder under /usr/lib/al and
+# the command linked into /usr/bin. VERSION and ARCH (amd64, arm64) come
+# from the release workflow.
+name: al
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+maintainer: Aurelion Solutions
+description: The Aurelion command line, al.
+homepage: https://github.com/aurelion-solutions/cli
+license: Apache-2.0
+contents:
+  - src: dist/al
+    dst: /usr/lib/al
+    type: tree
+  - src: /usr/lib/al/al
+    dst: /usr/bin/al
+    type: symlink
