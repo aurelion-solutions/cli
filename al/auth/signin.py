@@ -1,107 +1,55 @@
 """Signing a person in to a backplane from the command line.
 
-The OAuth authorization-code flow with PKCE against the backplane's issuer
-(Glyph), as the public client ``cli``. The browser comes back to a port of
-127.0.0.1 that ``al`` listens on for that one sign-in. The token is kept in
-``session.json`` beside the CLI's log and sent only to the backplane it was
-taken for.
+The backplane names its issuer (Glyph) in its protected-resource metadata
+(RFC 9728). The person signs in there in the browser: the OAuth
+authorization-code flow with PKCE as the public client ``cli``, the
+browser coming back to a port of 127.0.0.1 that ``al`` listens on for that
+one sign-in.
 """
 
 import base64
 import hashlib
 import json
-import os
 import secrets
 import time
-from collections.abc import Generator
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import httpx
-import typer
+
+from al.auth.store import Login, normalize
 
 CLIENT_ID = "cli"
 SCOPE = "openid profile backplane:read backplane:write"
 CALLBACK_PATH = "/callback"
-# A token this close to its end is not sent: the call would fail midway.
-EARLY_SECONDS = 30
+METADATA_PATH = "/.well-known/oauth-protected-resource"
 
 
 class LoginError(Exception):
     """The sign-in did not end with a token; the message says why."""
 
 
-@dataclass(frozen=True)
-class Session:
-    url: str
-    issuer: str
-    access_token: str
-    expires_at: float
-    username: str
-
-    def good(self, now: float) -> bool:
-        return self.expires_at > now + EARLY_SECONDS
-
-
-def session_path() -> Path:
-    return Path(typer.get_app_dir("aurelion")) / "session.json"
-
-
-def load_session(path: Path | None = None) -> Session | None:
-    path = path or session_path()
+def discover_issuer(client: httpx.Client, url: str) -> str:
+    """The issuer the backplane at url takes tokens from."""
+    url = normalize(url)
+    response = client.get(url + METADATA_PATH)
     try:
-        return Session(**json.loads(path.read_text(encoding="utf-8")))
-    except (OSError, ValueError, TypeError):
-        return None
-
-
-def save_session(session: Session, path: Path | None = None) -> None:
-    path = path or session_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        json.dump(asdict(session), fh)
-
-
-def forget_session(path: Path | None = None) -> bool:
-    path = path or session_path()
-    try:
-        path.unlink()
-    except FileNotFoundError:
-        return False
-    return True
-
-
-def _origin(url: str) -> tuple[str, str, int | None]:
-    parts = urlsplit(url)
-    port = parts.port or {"http": 80, "https": 443}.get(parts.scheme)
-    return parts.scheme, (parts.hostname or ""), port
-
-
-class SessionAuth(httpx.Auth):
-    """Adds the kept token to requests for the backplane it was taken for.
-
-    Any other address gets nothing: the token is a key to the backplane
-    and must not leak to a registry or another server.
-    """
-
-    def __init__(self, load=load_session, now=time.time) -> None:
-        self._load = load
-        self._now = now
-
-    def auth_flow(
-        self, request: httpx.Request
-    ) -> Generator[httpx.Request, httpx.Response]:
-        session = self._load()
-        if (
-            session is not None
-            and session.good(self._now())
-            and _origin(str(request.url)) == _origin(session.url)
-        ):
-            request.headers["Authorization"] = f"Bearer {session.access_token}"
-        yield request
+        body = response.json()
+    except ValueError:
+        body = None
+    if response.is_error or not isinstance(body, dict):
+        raise LoginError(
+            f"{url} does not say where to sign in (HTTP {response.status_code}); is it a backplane?"
+        )
+    if body.get("resource") != url:
+        raise LoginError(
+            f"{url} describes itself as {body.get('resource')!r}; give its address exactly."
+        )
+    servers = body.get("authorization_servers")
+    if not isinstance(servers, list) or not servers or not isinstance(servers[0], str):
+        raise LoginError(f"{url} names no issuer to sign in at.")
+    return normalize(servers[0])
 
 
 @dataclass(frozen=True)
@@ -128,7 +76,7 @@ def authorize_url(issuer: str, redirect_uri: str, pkce: Pkce, state: str) -> str
             "code_challenge_method": "S256",
         }
     )
-    return f"{issuer.rstrip('/')}/authorize?{query}"
+    return f"{issuer}/authorize?{query}"
 
 
 _PAGE = (
@@ -209,16 +157,15 @@ def _claims(jwt: str) -> dict:
 def exchange_code(
     client: httpx.Client,
     *,
-    url: str,
     issuer: str,
     code: str,
     redirect_uri: str,
     pkce: Pkce,
     now=time.time,
-) -> Session:
+) -> Login:
     """Trades the code the browser brought back for a token."""
     response = client.post(
-        f"{issuer.rstrip('/')}/token",
+        f"{issuer}/token",
         data={
             "grant_type": "authorization_code",
             "client_id": CLIENT_ID,
@@ -235,11 +182,8 @@ def exchange_code(
         body = {}
     token = body.get("access_token")
     if response.is_error or not isinstance(token, str):
-        why = (
-            body.get("error")
-            if isinstance(body.get("error"), str)
-            else f"HTTP {response.status_code}"
-        )
+        error = body.get("error")
+        why = error if isinstance(error, str) else f"HTTP {response.status_code}"
         raise LoginError(f"The sign-in was refused: {why}.")
     id_token = body.get("id_token")
     claims = _claims(id_token) if isinstance(id_token, str) else {}
@@ -247,9 +191,8 @@ def exchange_code(
     expires_in = body.get("expires_in")
     if not isinstance(expires_in, int | float):
         expires_in = 3600
-    return Session(
-        url=url.rstrip("/"),
-        issuer=issuer.rstrip("/"),
+    return Login(
+        issuer=issuer,
         access_token=token,
         expires_at=now() + expires_in,
         username=str(username),

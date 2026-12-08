@@ -14,19 +14,16 @@ The CLI acts as a thin client that communicates with Aurelion backend services o
 
 # Installation
 
-The project requires Python 3.12+.
+The project requires Python 3.13+.
 
-Install dependencies:
+```sh
+uv tool install --editable .
+```
 
-pip install -e .
+puts the command `al` in `~/.local/bin`, running the code of this directory:
+a change or a `git pull` needs no new install.
 
-or with uv:
-
-uv sync
-
-After installation the CLI command becomes available as:
-
-al
+For development, `uv sync --extra dev` and `uv run pytest`.
 
 ---
 
@@ -51,21 +48,24 @@ al app connectors tags <instance_id> --tags <json>
 
 # Signing In
 
-The backplane answers only a signed-in person. `al auth login` opens the
-browser at the backplane's issuer (Glyph); after the sign-in the browser
-comes back to a port of `127.0.0.1` that `al` listens on, and the token is
-kept in `session.json` in the CLI's directory (`~/Library/Application
-Support/aurelion` on macOS, `~/.config/aurelion` on Linux), readable only by
-its owner. Every request to that backplane then carries it; requests to any
-other address do not.
+The backplane answers only a signed-in person. `al auth login <address>`
+asks the backplane where to sign in (its issuer, Glyph, from
+`/.well-known/oauth-protected-resource`), opens the browser there, and
+takes the answer back on a port of `127.0.0.1`. The backplane becomes the
+current one: commands talk to it until another is picked.
 
 ```sh
-export AURELION_API_URL=https://backplane.aurelion.test
-export AURELION_ISSUER=https://glyph.aurelion.test
-al auth login
-al auth status
-al auth logout
+al auth login https://backplane.aurelion.test
+al auth list                                   # * marks the current one
+al auth use https://backplane.aurelion.test    # pick another one signed in to
+al auth logout                                 # the current one, or name it
 ```
+
+The backplanes and their tokens are kept in `~/.config/aurelion/cli.json`
+(`$XDG_CONFIG_HOME/aurelion` if set), readable only by its owner, beside
+the error log `cli.log`. A token is sent only to the backplane it was
+taken for. `--base-url` or `AURELION_API_URL` points one command
+elsewhere.
 
 The token lasts as long as Glyph grants it; when it ends, the backplane
 answers 401 and `al auth login` is needed again. Certificates are checked

@@ -1,12 +1,19 @@
 """Pytest configuration."""
 
 import json
+import os
 import sys
+import tempfile
+from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
-from pathlib import Path
 
 import pytest
+
+# Keep the user's backplanes and tokens out of the tests: commands read the
+# current backplane when they are imported, so this comes first.
+os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp(prefix="al-tests-")
+os.environ.pop("AURELION_API_URL", None)
 
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
