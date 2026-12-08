@@ -1,0 +1,154 @@
+# A v* tag builds `al` for each system as one folder (PyInstaller: no Python
+# needed where it runs), checks it starts, and publishes a GitHub release:
+# macOS arm64 and Linux tar.gz, Linux .deb and .rpm, a Windows zip, and
+# SHA256SUMS. The Homebrew formula in aurelion-solutions/homebrew-tap then
+# points at the new macOS archive. Run by hand, it only builds and checks.
+
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYINSTALLER: pyinstaller==6.22.3
+  NFPM: "2.49.0"
+  UV_PYTHON: "3.13"
+  UV_PYTHON_PREFERENCE: only-managed
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, os: macos, arch: arm64 }
+          - { runner: ubuntu-24.04, os: linux, arch: x86_64, deb: amd64 }
+          - { runner: ubuntu-24.04-arm, os: linux, arch: arm64, deb: arm64 }
+          - { runner: windows-2025, os: windows, arch: x86_64 }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10
+
+      - name: Version
+        run: |
+          version=$(uv version --short)
+          if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF_NAME#v}" != "$version" ]]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match pyproject.toml version $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "NAME=al-$version-${{ matrix.os }}-${{ matrix.arch }}" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          uv sync --frozen --no-dev
+          uv run --with "$PYINSTALLER" pyinstaller --noconfirm --clean --onedir --name al \
+            --collect-submodules al --collect-submodules rich main.py
+
+      - name: Check it starts
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/config
+          APPDATA: ${{ runner.temp }}/config
+        run: |
+          al=dist/al/al
+          [[ "${{ matrix.os }}" == windows ]] && al=dist/al/al.exe
+          "$al" --help | grep -q auth
+          "$al" auth list | grep -q "No backplanes yet"
+
+      - name: Check it starts on older Linux
+        if: matrix.os == 'linux'
+        run: |
+          for image in debian:12 rockylinux:9; do
+            docker run --rm -v "$PWD/dist/al:/opt/al:ro" "$image" /opt/al/al --help > /dev/null
+            echo "ok: $image"
+          done
+
+      - name: Archive
+        run: |
+          mkdir out
+          if [[ "${{ matrix.os }}" == windows ]]; then
+            (cd dist/al && 7z a -tzip "../../out/$NAME.zip" . > /dev/null)
+          else
+            tar -C dist/al -czf "out/$NAME.tar.gz" .
+          fi
+
+      - name: Linux packages
+        if: matrix.os == 'linux'
+        env:
+          ARCH: ${{ matrix.deb }}
+        run: |
+          nfpm_arch=${{ matrix.arch }}
+          curl -fsSL "https://github.com/goreleaser/nfpm/releases/download/v$NFPM/nfpm_${NFPM}_Linux_${nfpm_arch}.tar.gz" | tar -xz nfpm
+          ./nfpm package --config packaging/nfpm.yaml --packager deb --target out/
+          ./nfpm package --config packaging/nfpm.yaml --packager rpm --target out/
+          sudo dpkg -i out/*.deb
+          al --help | grep -q auth
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.NAME }}
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          (cd out && sha256sum * > SHA256SUMS)
+          cat > notes.md <<NOTES
+          Install:
+
+          - macOS (Apple Silicon): \`brew install aurelion-solutions/tap/al\`
+          - Debian, Ubuntu: \`sudo apt install ./al_${version}_<amd64|arm64>.deb\`
+          - RHEL, Rocky, Fedora: \`sudo dnf install ./al-${version}-1.<x86_64|aarch64>.rpm\`
+          - Windows: unpack the zip and put the folder on \`PATH\`
+
+          Then \`al auth login <backplane address>\`. What changed: [CHANGELOG.md](https://github.com/aurelion-solutions/cli/blob/$GITHUB_REF_NAME/CHANGELOG.md).
+          NOTES
+          gh release create "$GITHUB_REF_NAME" out/* --title "al $version" --notes-file notes.md
+
+      - name: Homebrew formula
+        env:
+          TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          sha=$(sha256sum "out/al-$version-macos-arm64.tar.gz" | cut -d' ' -f1)
+          key="$RUNNER_TEMP/tap_key"
+          printf '%s\n' "$TAP_DEPLOY_KEY" > "$key" && chmod 600 "$key"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes"
+          git clone git@github.com:aurelion-solutions/homebrew-tap.git "$RUNNER_TEMP/tap"
+          mkdir -p "$RUNNER_TEMP/tap/Formula"
+          sed -e "s/@VERSION@/$version/g" -e "s/@SHA256@/$sha/" packaging/al.rb.tmpl > "$RUNNER_TEMP/tap/Formula/al.rb"
+          cd "$RUNNER_TEMP/tap"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/al.rb
+          git commit -m "al $version"
+          git push origin HEAD
