@@ -63,8 +63,10 @@ jobs:
         run: |
           al=dist/al/al
           [[ "${{ matrix.os }}" == windows ]] && al=dist/al/al.exe
-          "$al" --help | grep -q auth
-          "$al" auth list | grep -q "No backplanes yet"
+          help=$("$al" --help) && echo "$help"
+          grep -q auth <<< "$help"
+          list=$("$al" auth list) && echo "$list"
+          grep -q "No backplanes yet" <<< "$list"
 
       - name: Check it starts on older Linux
         if: matrix.os == 'linux'
@@ -93,7 +95,8 @@ jobs:
           ./nfpm package --config packaging/nfpm.yaml --packager deb --target out/
           ./nfpm package --config packaging/nfpm.yaml --packager rpm --target out/
           sudo dpkg -i out/*.deb
-          al --help | grep -q auth
+          help=$(al --help)
+          grep -q auth <<< "$help"
 
       - uses: actions/upload-artifact@v7
         with:
