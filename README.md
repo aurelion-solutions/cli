@@ -49,6 +49,31 @@ al app connectors tags <instance_id> --tags <json>
 
 ---
 
+# Signing In
+
+The backplane answers only a signed-in person. `al auth login` opens the
+browser at the backplane's issuer (Glyph); after the sign-in the browser
+comes back to a port of `127.0.0.1` that `al` listens on, and the token is
+kept in `session.json` in the CLI's directory (`~/Library/Application
+Support/aurelion` on macOS, `~/.config/aurelion` on Linux), readable only by
+its owner. Every request to that backplane then carries it; requests to any
+other address do not.
+
+```sh
+export AURELION_API_URL=https://backplane.aurelion.test
+export AURELION_ISSUER=https://glyph.aurelion.test
+al auth login
+al auth status
+al auth logout
+```
+
+The token lasts as long as Glyph grants it; when it ends, the backplane
+answers 401 and `al auth login` is needed again. Certificates are checked
+against the system's trusted ones, so a CA trusted there (the test
+environment's `aurelion-ca`) is trusted by `al` too.
+
+---
+
 # Command Structure
 
 Example hierarchy:

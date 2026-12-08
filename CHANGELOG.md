@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `al auth login|logout|status`: sign in to a backplane through the browser (authorization code with PKCE, client `cli`, back on a port of `127.0.0.1`); the token is kept in `session.json` and sent only to that backplane. Issuer from `--issuer` / `AURELION_ISSUER`.
 - `al app connectors packages list|add|remove`: the agent packages kept.
 - `al app install-agent --app-id`: install the agent on a system's machine, waiting for the connector and printing each step.
 - `al estate discovered [--json]`: objects found that no system is made of yet, with their addresses.
@@ -20,6 +21,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Certificates are checked against the system's trusted ones (`truststore`), not only certifi's, so a CA trusted on the machine is trusted by `al`.
+- A 401 from the backplane says to run `al auth login`.
 - **API failures print a short sentence; the raw response goes to a log file.** A 4xx shows the backend's `detail`; a 5xx body is never printed. Every failed response is appended to `cli.log` in the CLI's app directory (`~/Library/Application Support/aurelion/` on macOS, `~/.config/aurelion/` on Linux). An unreachable API reads "Couldn't reach the backend at <url> (connection refused)."
 
 ## [0.10.0] - 2026-05-12
