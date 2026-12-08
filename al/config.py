@@ -1,7 +1,6 @@
 """Shared CLI configuration options."""
 
 import json
-import os
 import ssl
 from datetime import UTC, datetime
 from pathlib import Path
@@ -10,7 +9,8 @@ import httpx
 import truststore
 import typer
 
-from al.auth.session import SessionAuth
+from al.auth.store import SessionAuth, config_dir
+from al.auth.store import load as load_config
 
 # Prevent indefinite hangs when the host is down, DNS stalls, or TCP connects but nothing responds.
 DEFAULT_HTTP_TIMEOUT = httpx.Timeout(30.0, connect=5.0)
@@ -35,10 +35,10 @@ def httpx_client(**kwargs) -> httpx.Client:
 def base_url_option():
     """Typer Option for API base URL."""
     return typer.Option(
-        os.environ.get("AURELION_API_URL", "http://localhost:8000"),
+        load_config().current or "http://localhost:8000",
         "--base-url",
         envvar="AURELION_API_URL",
-        help="API base URL",
+        help="API base URL (default: the current backplane of `al auth`)",
     )
 
 
@@ -60,7 +60,7 @@ def handle_timeout_error(base_url: str) -> None:
 
 def log_path() -> Path:
     """Where the CLI keeps full error details: never shown, always kept."""
-    return Path(typer.get_app_dir("aurelion")) / "cli.log"
+    return config_dir() / "cli.log"
 
 
 def _log_failure(response: httpx.Response) -> None:

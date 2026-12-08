@@ -1,4 +1,4 @@
-"""`al auth`: the token goes only where it was taken for, the browser's answer is checked."""
+"""`al auth`: tokens go only where they were taken for; the browser's and the backplane's answers are checked."""
 
 import base64
 import json
@@ -6,49 +6,52 @@ import threading
 
 import httpx
 import pytest
+from typer.testing import CliRunner
 
-from al.auth.session import (
+from al.auth import store
+from al.auth.signin import (
     CallbackServer,
     LoginError,
     Pkce,
-    Session,
-    SessionAuth,
+    discover_issuer,
     exchange_code,
-    load_session,
-    save_session,
 )
+from al.auth.store import Config, Login, SessionAuth
+from main import app
 
 NOW = 1_000_000.0
+TEST = "https://backplane.aurelion.test"
+PROD = "https://backplane.prod.example"
 
 
-def _session(expires_at: float = NOW + 3600) -> Session:
-    return Session(
-        url="https://backplane.aurelion.test",
-        issuer="https://glyph.aurelion.test",
-        access_token="t1",
+def _login(token: str, expires_at: float = NOW + 3600) -> Login:
+    return Login(
+        issuer="https://glyph.example",
+        access_token=token,
         expires_at=expires_at,
         username="alice",
     )
 
 
-def _sent_authorization(session: Session | None, url: str) -> str | None:
+def _sent_authorization(config: Config, url: str) -> str | None:
     seen: list[str | None] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request.headers.get("Authorization"))
         return httpx.Response(200, json={})
 
-    auth = SessionAuth(load=lambda: session, now=lambda: NOW)
+    auth = SessionAuth(load=lambda: config, now=lambda: NOW)
     with httpx.Client(transport=httpx.MockTransport(handler), auth=auth) as client:
         client.get(url)
     return seen[0]
 
 
-def test_the_token_goes_to_the_backplane_it_was_taken_for():
-    sent = _sent_authorization(
-        _session(), "https://backplane.aurelion.test/api/v0/estate"
-    )
-    assert sent == "Bearer t1"
+TWO = Config(current=TEST, backplanes={TEST: _login("t-test"), PROD: _login("t-prod")})
+
+
+def test_each_backplane_gets_its_own_token():
+    assert _sent_authorization(TWO, f"{TEST}/api/v0/estate") == "Bearer t-test"
+    assert _sent_authorization(TWO, f"{PROD}/api/v0/estate") == "Bearer t-prod"
 
 
 @pytest.mark.parametrize(
@@ -60,22 +63,55 @@ def test_the_token_goes_to_the_backplane_it_was_taken_for():
         "https://backplane.aurelion.test.evil.example/api/v0/estate",
     ],
 )
-def test_the_token_never_goes_anywhere_else(url):
-    assert _sent_authorization(_session(), url) is None
+def test_a_token_never_goes_anywhere_else(url):
+    assert _sent_authorization(TWO, url) is None
 
 
 def test_an_ended_sign_in_sends_no_token():
-    sent = _sent_authorization(
-        _session(expires_at=NOW + 10), "https://backplane.aurelion.test/api/v0/estate"
-    )
-    assert sent is None
+    config = Config(current=TEST, backplanes={TEST: _login("t1", expires_at=NOW + 10)})
+    assert _sent_authorization(config, f"{TEST}/api/v0/estate") is None
 
 
-def test_the_kept_session_is_readable_only_by_its_owner(tmp_path):
-    path = tmp_path / "session.json"
-    save_session(_session(), path)
-    assert load_session(path) == _session()
+def test_the_kept_config_is_readable_only_by_its_owner(tmp_path):
+    path = tmp_path / "cli.json"
+    store.save(TWO, path)
+    assert store.load(path) == TWO
     assert path.stat().st_mode & 0o077 == 0
+
+
+def _metadata(body: dict | None, status: int = 200):
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == f"{TEST}/.well-known/oauth-protected-resource"
+        return (
+            httpx.Response(status, json=body)
+            if body is not None
+            else httpx.Response(status, text="no")
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        return discover_issuer(client, TEST + "/")
+
+
+def test_the_backplane_names_where_to_sign_in():
+    issuer = _metadata(
+        {"resource": TEST, "authorization_servers": ["https://glyph.aurelion.test/"]}
+    )
+    assert issuer == "https://glyph.aurelion.test"
+
+
+def test_metadata_for_another_address_is_refused():
+    with pytest.raises(LoginError, match="describes itself"):
+        _metadata(
+            {
+                "resource": "https://evil.example",
+                "authorization_servers": ["https://evil.example"],
+            }
+        )
+
+
+def test_a_server_that_is_no_backplane_is_told():
+    with pytest.raises(LoginError, match="is it a backplane"):
+        _metadata(None, status=404)
 
 
 def _browser_returns(server: CallbackServer, query: str) -> None:
@@ -112,11 +148,10 @@ def _id_token(claims: dict) -> str:
     return f"h.{payload}.s"
 
 
-def _exchange(handler) -> Session:
+def _exchange(handler) -> Login:
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         return exchange_code(
             client,
-            url="https://backplane.aurelion.test/",
             issuer="https://glyph.aurelion.test",
             code="c1",
             redirect_uri="http://127.0.0.1:5000/callback",
@@ -131,23 +166,15 @@ def test_the_code_is_traded_for_a_token():
         form = dict(httpx.QueryParams(request.content.decode()))
         assert form["code_verifier"] == "v1"
         assert form["redirect_uri"] == "http://127.0.0.1:5000/callback"
-        return httpx.Response(
-            200,
-            json={
-                "access_token": "t1",
-                "expires_in": 600,
-                "id_token": _id_token({"preferred_username": "alice"}),
-            },
-        )
+        body = {
+            "access_token": "t1",
+            "expires_in": 600,
+            "id_token": _id_token({"preferred_username": "alice"}),
+        }
+        return httpx.Response(200, json=body)
 
-    session = _exchange(handler)
-    assert (
-        session.url,
-        session.access_token,
-        session.username,
-        session.expires_at,
-    ) == (
-        "https://backplane.aurelion.test",
+    login = _exchange(handler)
+    assert (login.access_token, login.username, login.expires_at) == (
         "t1",
         "alice",
         NOW + 600,
@@ -160,3 +187,28 @@ def test_a_refused_code_keeps_nothing():
 
     with pytest.raises(LoginError, match="invalid_grant"):
         _exchange(handler)
+
+
+@pytest.fixture
+def kept(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    store.save(
+        Config(
+            current=TEST, backplanes={TEST: _login("t-test"), PROD: _login("t-prod")}
+        )
+    )
+
+
+def test_use_switches_only_to_a_known_backplane(kept):
+    runner = CliRunner()
+    assert runner.invoke(app, ["auth", "use", "https://unknown.example"]).exit_code == 1
+    assert store.load().current == TEST
+    assert runner.invoke(app, ["auth", "use", PROD + "/"]).exit_code == 0
+    assert store.load().current == PROD
+
+
+def test_logout_of_the_current_backplane_leaves_none_current(kept):
+    result = CliRunner().invoke(app, ["auth", "logout"])
+    assert result.exit_code == 0, result.output
+    config = store.load()
+    assert config.current is None and list(config.backplanes) == [PROD]
