@@ -1,5 +1,6 @@
 import typer
 from al.app.cli import app as app_app
+from al.auth.cli import app as auth_app
 from al.datalake.cli import app as datalake_app
 from al.lake.cli import app as lake_app
 from al.feedback.cli import app as feedback_app
@@ -24,6 +25,7 @@ from al.sod.cli import app as sod_app
 app = typer.Typer()
 
 app.add_typer(app_app, name="app")
+app.add_typer(auth_app, name="auth")
 app.add_typer(datalake_app, name="datalake")
 app.add_typer(lake_app, name="lake")
 app.add_typer(employee_records_app, name="employee-records")

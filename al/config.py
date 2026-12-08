@@ -2,19 +2,34 @@
 
 import json
 import os
+import ssl
 from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
+import truststore
 import typer
+
+from al.auth.session import SessionAuth
 
 # Prevent indefinite hangs when the host is down, DNS stalls, or TCP connects but nothing responds.
 DEFAULT_HTTP_TIMEOUT = httpx.Timeout(30.0, connect=5.0)
 
 
 def httpx_client(**kwargs) -> httpx.Client:
-    """``httpx.Client`` with sane defaults; extra kwargs are passed through (e.g. ``base_url``)."""
-    return httpx.Client(**{"timeout": DEFAULT_HTTP_TIMEOUT, **kwargs})
+    """``httpx.Client`` with sane defaults; extra kwargs are passed through (e.g. ``base_url``).
+
+    Certificates are checked against the system's trusted ones, so a CA
+    added there (the test environment's ``aurelion-ca``) is trusted too.
+    Requests to the backplane signed in to with ``al auth login`` carry
+    its token.
+    """
+    defaults = {
+        "timeout": DEFAULT_HTTP_TIMEOUT,
+        "verify": truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT),
+        "auth": SessionAuth(),
+    }
+    return httpx.Client(**{**defaults, **kwargs})
 
 
 def base_url_option():
@@ -67,6 +82,10 @@ def api_error_text(response: httpx.Response) -> str:
     """
     _log_failure(response)
     status = response.status_code
+    if status == 401:
+        return (
+            "not signed in to the backplane, or the sign-in ended: run `al auth login`"
+        )
     if status >= 500:
         return f"the backend failed to handle the request (details in {log_path()})"
     try:
