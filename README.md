@@ -2,12 +2,6 @@
 
 Aurelion CLI (`al`) is the command line interface for interacting with Aurelion platform services.
 
-It provides a unified interface for multiple platform products such as:
-
-- IGA (Identity Governance & Administration)
-- IDP (Identity Provider)
-- Future modules such as DCAP, SWG, XDR
-
 The CLI acts as a thin client that communicates with Aurelion backend services over HTTP APIs.
 
 ---
@@ -40,20 +34,20 @@ and `uv run pytest`.
 
 # Basic Usage
 
-The CLI is structured by product and domain.
+A command names what it is about, then what to do with it. `--help` works
+at every level.
 
-General command format:
-
-al <product> <domain> <action>
-
-Examples:
-
-al iga applications list  
-al idp auth login  
-al app create --name <name> --code <code> [--required-tags <json>] [--config <json>]  
-al app update --app-id <uuid> [--name <name>] [--required-tags <json>] [--inactive]  
-al app delete --app-id <uuid>  
+```sh
+al app list
+al app create --name <name> --code <code> [--required-tags <json>] [--config <json>]
+al app update --app-id <uuid> [--name <name>] [--required-tags <json>] [--inactive]
+al app delete --app-id <uuid>
 al app connectors tags <instance_id> --tags <json>
+al workflows list
+al workflows run <name> --args '{"<arg>": <value>}'
+al workflows runs list --workflow <name> --status failed
+al workflows runs again <run_id>
+```
 
 ---
 
@@ -85,132 +79,35 @@ environment's `aurelion-ca`) is trusted by `al` too.
 
 ---
 
-# Command Structure
+# Commands
 
-Example hierarchy:
-
-al  
-├── app  
-│   ├── create  
-│   ├── delete  
-│   └── reconcile  
-│       └── run  
-├── secrets  
-│   ├── list  
-│   ├── create  
-│   ├── get  
-│   ├── delete  
-│   └── provider  
-│       ├── list  
-│       ├── create  
-│       ├── get  
-│       └── delete  
-├── iga  
-│   └── applications  
-│       └── list  
-└── idp  
-    └── auth  
-        └── login  
-
-Each product provides its own command tree.
-
----
-
-# Architecture
-
-The CLI is built using Typer.
-
-Key principles:
-
-- Thin client — all business logic lives in backend services  
-- Plugin architecture — products register their own CLI modules  
-- Communication with backend via HTTP APIs  
-- Modular command structure
-
-High-level architecture:
-
-CLI (Typer)  
-→ API client  
-→ Aurelion backend services
-
----
-
-# Project Structure
-
-Typical project layout:
-
-aurelion-cli/  
-├── al/  
-│   ├── main.py  
-│   ├── client.py  
-│   ├── plugins.py  
-│   ├── app/  
-│   │   └── cli.py  
-│   ├── iga/  
-│   │   └── cli.py  
-│   └── idp/  
-│       └── cli.py  
-├── pyproject.toml  
-└── README.md  
-
-`main.py` loads and registers CLI plugins.
-
-Each product exposes its own Typer application.
-
----
-
-# Adding a New Product
-
-To add a new product CLI module:
-
-1. Create a directory inside `al/`.
-
-Example:
-
-al/dcap/
-
-2. Create `cli.py` inside it.
-
-3. Expose a Typer application named `app`.
-
-Example:
-
-import typer
-
-app = typer.Typer()
-
-@app.command()
-def example():
-    print("dcap command")
-
-The plugin loader will automatically register the module.
-
-The command will become available as:
-
-al dcap example
+| Command | What it is about |
+|---|---|
+| `al app` | Applications, their connectors, targets and agents |
+| `al auth` | Signing in to backplanes and choosing between them |
+| `al workflows` | Workflows and their runs |
+| `al inventory`, `al persons`, `al employees`, `al employee-records`, `al nhi` | Who and what has access |
+| `al estate` | Infrastructure the connectors found |
+| `al policy`, `al sod`, `al scan`, `al findings`, `al feedback` | Policies, checks and what they find |
+| `al lake`, `al datalake`, `al inventory-reconcile` | Raw data and bringing it into the inventory |
+| `al secrets`, `al llm`, `al logs` | Secret providers, model profiles, the platform's log |
 
 ---
 
 # Development
 
-Run CLI locally:
+`al` is a thin client built with [Typer](https://typer.tiangolo.com/): the
+logic lives in the backplane, reached over its HTTP API.
 
-python -m al.main
+```sh
+uv sync --extra dev
+uv run al --help
+uv run pytest
+```
 
-Example:
-
-python -m al.main iga applications list
-
----
-
-# Planned Features
-
-- authentication configuration
-- environment switching
-- CLI profiles
-- richer terminal output (tables, progress)
-- streaming operations
-- administrative platform commands
+Each group of commands is a folder of `al/` with a Typer application `app`
+in its `cli.py`; `main.py` puts them together. A new group is a new folder
+and a line in `main.py`.
 
 ---
 

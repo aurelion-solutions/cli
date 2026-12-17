@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `al workflows list|show NAME|run NAME [--args JSON]` and `al workflows runs list|get ID|cancel ID|again ID`: workflows, what keeps a broken one from running, where each step leads, and their runs. `runs list` takes `--workflow` and `--status` (both repeatable) and pages with `--before`. Starting, stopping and starting again say who asked: the one signed in to the backplane, else the user of the machine.
+
+### Removed
+
+- `al pipelines`, with `runs retry`, `run --version` and `runs list --offset`.
+
 ## [0.11.0] - 2026-12-08
 
 ### Added

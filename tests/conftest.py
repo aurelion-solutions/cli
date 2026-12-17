@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
 
+import httpx
 import pytest
 
 # Keep the user's backplanes and tokens out of the tests: commands read the
@@ -65,3 +66,41 @@ def cli_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "cli.log"
     monkeypatch.setattr("al.config.log_path", lambda: path)
     return path
+
+
+WORKFLOW_RUN = {
+    "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+    "workflow": "smoke.echo",
+    "version": 1,
+    "args": {},
+    "status": "running",
+    "trigger": "manual",
+    "started_by": "ann",
+    "error": "",
+    "created_at": "2026-12-16T10:00:00Z",
+    "finished_at": None,
+}
+
+
+@pytest.fixture
+def backplane(monkeypatch: pytest.MonkeyPatch):
+    """Answers every request with what the test set; keeps what was asked."""
+
+    class Backplane:
+        status = 200
+        body: object = {}
+        asked: list[httpx.Request] = []
+
+    fake = Backplane()
+    fake.asked = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        fake.asked.append(request)
+        return httpx.Response(fake.status, json=fake.body)
+
+    monkeypatch.setattr(
+        "al.workflows.cli.httpx_client",
+        lambda: httpx.Client(transport=httpx.MockTransport(answer)),
+    )
+    monkeypatch.setattr("getpass.getuser", lambda: "ann")
+    return fake

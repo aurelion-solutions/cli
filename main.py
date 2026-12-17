@@ -15,12 +15,12 @@ from al.employees.cli import app as employees_app
 from al.estate.cli import app as estate_app
 from al.nhi.cli import app as nhi_app
 from al.persons.cli import app as persons_app
-from al.pipelines.cli import app as pipelines_app
 from al.policy.cli import app as policy_app
 from al.inventory_reconcile.cli import app as inventory_reconcile_app
 from al.scan.cli import app as scan_app
 from al.secrets.cli import app as secrets_app
 from al.sod.cli import app as sod_app
+from al.workflows.cli import app as workflows_app
 
 app = typer.Typer()
 
@@ -37,7 +37,6 @@ app.add_typer(inventory_app, name="inventory")
 app.add_typer(llm_app, name="llm")
 app.add_typer(nhi_app, name="nhi")
 app.add_typer(persons_app, name="persons")
-app.add_typer(pipelines_app, name="pipelines")
 app.add_typer(policy_app, name="policy")
 app.add_typer(logs_app, name="logs")
 app.add_typer(inventory_reconcile_app, name="inventory-reconcile")
@@ -46,6 +45,7 @@ app.add_typer(secrets_app, name="secrets")
 app.add_typer(idp_app, name="idp")
 app.add_typer(iga_app, name="iga")
 app.add_typer(sod_app, name="sod")
+app.add_typer(workflows_app, name="workflows")
 
 if __name__ == "__main__":
     app()
